@@ -1,0 +1,43 @@
+# Building Change Detection — Two-image temporal change detection pipeline.
+#
+# Requires a reference image passed via kwargs at execution time:
+#   execute_workflow(wf, source_image, reference=reference_image)
+#
+# The PixelChangeDiff step expects kwargs['reference'] to contain
+# the baseline image for temporal differencing.
+
+name: Building Change Detection
+version: "1.0.0"
+description: Two-image temporal change detection with CV refinement pipeline.
+modalities: [EO]
+
+steps:
+  - processor: karen.processors.preprocessing.ImageNormalizer
+    id: normalize
+    params:
+      method: percentile
+      plow: 2.0
+      phigh: 98.0
+
+  - processor: karen.processors.change_diff.PixelChangeDiff
+    id: change_diff
+    params:
+      method: absolute
+      threshold: 15.0
+
+  - processor: karen.processors.shadow_mask.ShadowProbabilityMask
+    id: shadow_filter
+    params:
+      shadow_threshold: 0.6
+
+  - processor: karen.processors.edge_alignment.EdgeAlignmentFilter
+    id: edge_check
+    params:
+      method: sobel
+      alignment_threshold: 0.3
+
+  - processor: karen.processors.morphological.MorphologicalCleanup
+    id: morph_clean
+    params:
+      operation: opening
+      kernel_size: 3

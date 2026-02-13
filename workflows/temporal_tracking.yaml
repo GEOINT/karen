@@ -1,0 +1,46 @@
+# Temporal Building Tracking — Multi-temporal series monitoring pipeline.
+#
+# This workflow defines the CV preprocessing steps for temporal building
+# monitoring.  The SN7TemporalTracker detector and persistence engine
+# (DetectionSetIngestor) must be invoked programmatically:
+#
+#   from karen.detectors.sn7_temporal import SN7TemporalTracker
+#   from karen.persistence import (
+#       KarenDatabase, ConfidenceMatrix, DetectionSetIngestor,
+#   )
+#   from karen.config import KarenConfig
+#
+#   # After running CV preprocessing via this workflow:
+#   config = KarenConfig()
+#   detector = SN7TemporalTracker(config)
+#   detection_set = detector.detect(preprocessed_image)
+#
+#   # Ingest into persistence layer:
+#   with KarenDatabase(config) as db:
+#       cm = ConfidenceMatrix(config, db)
+#       ingestor = DetectionSetIngestor(config, db, cm)
+#       events = ingestor.ingest(detection_set, image_date, image_source)
+
+name: Temporal Building Tracking
+version: "1.0.0"
+description: Multi-temporal series tracking pipeline for persistent building monitoring.
+modalities: [EO]
+
+steps:
+  - processor: karen.processors.preprocessing.ImageNormalizer
+    id: normalize
+    params:
+      method: percentile
+      plow: 2.0
+      phigh: 98.0
+
+  - processor: karen.processors.shadow_mask.ShadowProbabilityMask
+    id: shadow_filter
+    params:
+      shadow_threshold: 0.6
+
+  - processor: karen.processors.morphological.MorphologicalCleanup
+    id: morph_clean
+    params:
+      operation: closing
+      kernel_size: 5

@@ -1,0 +1,56 @@
+# Parallel SN2+SN4 Building Detection — Full DAG with OR aggregation.
+#
+# This workflow demonstrates the polymorphic dispatch architecture:
+# detectors (ImageDetector subclasses) are now first-class workflow
+# steps alongside transforms (ImageTransform subclasses) and operators
+# (WorkflowOperator subclasses).  The grdl-runtime executor calls
+# execute() on each step, which bridges to the domain method
+# (apply/detect/aggregate) automatically.
+#
+# Pipeline:
+#   normalize → morph_clean → [sn4, sn2] → aggregate
+#
+# SN4 (off-nadir) is the primary detector; SN2 (nadir) fills gaps.
+# The OR aggregator keeps all SN4 detections and includes SN2
+# detections only if they don't overlap above the IoU threshold.
+
+name: Parallel SN2+SN4 Building Detection
+version: "1.0.0"
+description: >
+  Parallel building footprint extraction with OR aggregation.
+  SN4 is primary; SN2 fills coverage gaps.
+modalities: [EO]
+
+steps:
+  - processor: karen.processors.preprocessing.ImageNormalizer
+    id: normalize
+    params:
+      method: percentile
+      plow: 2.0
+      phigh: 98.0
+
+  - processor: karen.processors.morphological.MorphologicalCleanup
+    id: morph_clean
+    params:
+      operation: opening
+      kernel_size: 3
+
+  # Parallel detection — both depend on morph_clean
+  - processor: karen.detectors.sn4_offnadir.SN4OffNadirDetector
+    id: sn4
+    depends_on: [morph_clean]
+    params:
+      confidence_threshold: 0.5
+
+  - processor: karen.detectors.sn2_footprint.SN2FootprintDetector
+    id: sn2
+    depends_on: [morph_clean]
+    params:
+      confidence_threshold: 0.5
+
+  # Fan-in aggregation
+  - processor: karen.aggregators.or_aggregator.DetectionORAggregator
+    id: aggregate
+    depends_on: [sn4, sn2]
+    params:
+      iou_threshold: 0.3

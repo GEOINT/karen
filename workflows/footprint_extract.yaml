@@ -1,0 +1,41 @@
+# Building Footprint Extraction — Single-image CV refinement pipeline.
+#
+# This workflow defines the CV post-processing steps for building
+# footprint extraction.  The SpaceNet detector (SN2FootprintDetector
+# or SN4OffNadirDetector) must be invoked programmatically before or
+# after these steps, as ImageDetector subclasses use detect() rather
+# than apply() and are not compatible with the YAML step executor.
+#
+# Programmatic usage example:
+#
+#   from grdl_rt import Workflow
+#   from karen.processors.preprocessing import ImageNormalizer
+#   from karen.detectors.sn2_footprint import SN2FootprintDetector
+#   from karen.config import KarenConfig
+#
+#   wf = (
+#       Workflow("Building Footprint Extraction", modalities=["EO"])
+#       .step(ImageNormalizer, method="percentile", plow=2.0, phigh=98.0)
+#   )
+#   result = wf.execute(image_array)
+#   detector = SN2FootprintDetector(KarenConfig())
+#   detections = detector.detect(result.result)
+
+name: Building Footprint Extraction
+version: "1.0.0"
+description: Single-image building footprint extraction with CV refinement.
+modalities: [EO]
+
+steps:
+  - processor: karen.processors.preprocessing.ImageNormalizer
+    id: normalize
+    params:
+      method: percentile
+      plow: 2.0
+      phigh: 98.0
+
+  - processor: karen.processors.morphological.MorphologicalCleanup
+    id: morph_clean
+    params:
+      operation: opening
+      kernel_size: 3
