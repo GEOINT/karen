@@ -23,7 +23,7 @@ KAREN detects minor building perimeter and roof modifications in high-resolution
 ## Installation
 
 ```bash
-conda activate starlight
+conda activate grdx
 
 # Install karen in editable mode with dev dependencies
 pip install -e ".[dev]"
@@ -55,7 +55,8 @@ wf = (
     .step(SN4OffNadirDetector, confidence_threshold=0.5)
 )
 
-result = wf.execute("image.tif")
+# Framework-driven execution handles reader lifecycle and metadata
+result = wf.execute("image.tif", prefer_gpu=True)
 ```
 
 ### Two-Image Change Detection
@@ -71,8 +72,8 @@ db = KarenDatabase(config)
 confidence = ConfidenceMatrix(config, db)
 ingestor = DetectionSetIngestor(config, db, confidence)
 
-# Run Stage A workflow on each temporal image...
-detection_set = wf.execute("image_t2.tif")
+# Run Stage A workflow on temporal imagery...
+detection_set = wf.execute("image_t2.tif", prefer_gpu=True)
 
 # Stage B: ingest into persistence engine
 ingestor.ingest(detection_set, image_date="2026-02-12", image_source="image_t2.tif")
@@ -105,7 +106,7 @@ grdl (primitives) --> grdl-runtime (framework) --> karen (workflows)
 ## Development
 
 ```bash
-conda activate starlight
+conda activate grdx
 
 # Run tests
 pytest tests/ -x -q

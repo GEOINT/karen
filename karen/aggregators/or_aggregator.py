@@ -30,9 +30,20 @@ from shapely.geometry import Polygon
 from shapely import STRtree
 
 from grdl.image_processing.detection.models import Detection, DetectionSet
+from grdl.image_processing.versioning import processor_tags, processor_version
+from grdl.vocabulary import DetectionType as DT
+from grdl.vocabulary import ImageModality as IM
+from grdl.vocabulary import ProcessorCategory as PC
 from grdl_rt.execution.operators import DetectionAggregator
 
 
+@processor_tags(
+    modalities=[IM.EO, IM.SAR],
+    category=PC.FUSION,
+    detection_types=[DT.PHENOMENON_SIGNATURE],
+    description="Merge primary detections with non-overlapping secondary detections",
+)
+@processor_version("1.0.0")
 class DetectionORAggregator(DetectionAggregator):
     """OR-merge: prefer primary detections, include non-overlapping secondary.
 
